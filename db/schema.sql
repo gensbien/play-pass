@@ -106,7 +106,7 @@ begin
     if s.setup_hash is null or private.sha(upper(btrim(coalesce(p_code,'')))) <> s.setup_hash then
       perform private.hit(k); perform private.hit('login:'||private.ip()); return '{"ok":false,"error":"최초 설정 코드가 올바르지 않습니다."}'; end if;
     if length(coalesce(p_secret,''))<8 then return '{"ok":false,"error":"관리자 비밀번호는 8자리 이상으로 정해 주세요."}'; end if;
-    update private.settings set admin_hash=extensions.crypt(p_secret,extensions.gen_salt('bf',10)), setup_hash=null, rev=rev+1;
+    update private.settings set admin_hash=extensions.crypt(p_secret,extensions.gen_salt('bf',10)), setup_hash=null, rev=rev+1 where id;
     rl := 'admin';
   elsif p_kind='admin' then
     if s.admin_hash is null or extensions.crypt(coalesce(p_secret,''),s.admin_hash)<>s.admin_hash then
@@ -120,7 +120,7 @@ begin
     if length(coalesce(p_secret,''))<6 then return '{"ok":false,"error":"비밀번호는 6자리 이상으로 정해 주세요."}'; end if;
     insert into private.staff(name,grade,pin_hash) values(nm,p_grade,extensions.crypt(p_secret,extensions.gen_salt('bf',10))) on conflict(name) do nothing returning * into t;
     if t.id is null then return '{"ok":false,"error":"이미 등록된 성함입니다. 비밀번호를 잊으셨다면 관리자에게 계정 해제를 요청해 주세요."}'; end if;
-    update private.settings set rev=rev+1; rl := 'teacher';
+    update private.settings set rev=rev+1 where id; rl := 'teacher';
   elsif p_kind='teacher' then
     select * into t from private.staff where name=nm;
     if t.id is null or extensions.crypt(coalesce(p_secret,''),t.pin_hash)<>t.pin_hash then
@@ -163,7 +163,7 @@ begin
     return null;
   end if;
 
-  update private.settings set rev=rev+1;  -- 모든 변경을 한 줄로 세워 중복 예약을 막음
+  update private.settings set rev=rev+1 where id;  -- 모든 변경을 한 줄로 세워 중복 예약을 막음
 
   case p_action
   when 'book' then
@@ -220,7 +220,7 @@ begin
       perform private.log(w.name,'공지사항 등록',x);
       if a->>'status'<>'unpublished' and coalesce((a->>'notify')::boolean,false) then perform private.notify(a->>'targetRole','notice','['||(a->>'category')||'] '||x,'새 공지가 등록되었습니다.',d); end if;
       if a->>'category'='긴급 공지' and a->>'status'='published' and a->>'targetRole'='all' and d<=td then
-        update private.settings set emergency=jsonb_build_object('id',gen_random_uuid(),'message','['||x||'] '||y,'sender',w.name,'time',private.ts(now())); end if;
+        update private.settings set emergency=jsonb_build_object('id',gen_random_uuid(),'message','['||x||'] '||y,'sender',w.name,'time',private.ts(now())) where id; end if;
     end if;
   when 'notice_toggle' then
     if not adm then return denied; end if;
@@ -238,21 +238,21 @@ begin
     x:=private.txt(a,'studentHours',20); y:=private.txt(a,'citizenHours',20);
     if x !~ '^([01]\d|2[0-3]):[0-5]\d\s*~\s*([01]\d|2[0-3]):[0-5]\d$' or y !~ '^([01]\d|2[0-3]):[0-5]\d\s*~\s*([01]\d|2[0-3]):[0-5]\d$' then return '시간은 08:30 ~ 15:30 처럼 입력해 주세요.'; end if;
     if coalesce(a->>'overrideMode','') not in('auto','force_allow','force_block') then return '운영 상태를 선택해 주세요.'; end if;
-    update private.settings set student_hours=x,citizen_hours=y,override_mode=a->>'overrideMode';
+    update private.settings set student_hours=x,citizen_hours=y,override_mode=a->>'overrideMode' where id;
     perform private.log(w.name,'시설 운영 설정 변경','학생('||x||'), 시민('||y||'), 상태('||(a->>'overrideMode')||')');
   when 'override' then
     if not staff then return denied; end if;
     if coalesce(a->>'mode','') not in('auto','force_allow','force_block') then return '운영 상태를 선택해 주세요.'; end if;
-    update private.settings set override_mode=a->>'mode';
+    update private.settings set override_mode=a->>'mode' where id;
     perform private.log(w.name,'개방 상태 변경',case a->>'mode' when 'auto' then '자동 판독' when 'force_allow' then '개방 허용' else '출입 통제' end);
   when 'emergency' then
     if not staff then return denied; end if;
     x:=private.txt(a,'message',120); if x='' then return '안내 문구를 입력해 주세요.'; end if;
-    update private.settings set emergency=jsonb_build_object('id',gen_random_uuid(),'message',x,'sender',w.name,'time',private.ts(now()));
+    update private.settings set emergency=jsonb_build_object('id',gen_random_uuid(),'message',x,'sender',w.name,'time',private.ts(now())) where id;
     perform private.notify('all','emergency','긴급 안내',x); perform private.log(w.name,'긴급 알림 발송',x);
   when 'emergency_clear' then
     if not staff then return denied; end if;
-    update private.settings set emergency=null; perform private.log(w.name,'긴급 알림 해제','활성 긴급 공지 해제');
+    update private.settings set emergency=null where id; perform private.log(w.name,'긴급 알림 해제','활성 긴급 공지 해제');
   when 'inquiry' then
     x:=private.txt(a,'sender',20); y:=private.txt(a,'content',120);
     if x='' or y='' then return '학급과 내용을 입력해 주세요.'; end if;
@@ -287,7 +287,7 @@ begin
     if not found then return '더 이상 바꿀 수 없는 수량입니다.'; end if;
   when 'invite' then
     if not adm then return denied; end if;
-    update private.settings set invite_code=private.new_code(); perform private.log(w.name,'교사 초대코드 재발급','기존 코드 만료');
+    update private.settings set invite_code=private.new_code() where id; perform private.log(w.name,'교사 초대코드 재발급','기존 코드 만료');
   when 'staff_grade' then
     if not adm then return denied; end if;
     if coalesce(a->>'grade','') not in('1','2','3','4','5','6','전담') then return '담당 학년을 선택해 주세요.'; end if;
@@ -302,7 +302,7 @@ begin
     if length(coalesce(a->>'next','')) not between 8 and 72 then return '새 비밀번호는 8자리 이상으로 정해 주세요.'; end if;
     if private.hits('pw',interval '10 minutes')>=5 then return '여러 번 틀려서 잠시 잠겼습니다.'; end if;
     if (select extensions.crypt(coalesce(a->>'current',''),admin_hash)<>admin_hash from private.settings) then perform private.hit('pw'); return '현재 비밀번호가 일치하지 않습니다.'; end if;
-    update private.settings set admin_hash=extensions.crypt(a->>'next',extensions.gen_salt('bf',10));
+    update private.settings set admin_hash=extensions.crypt(a->>'next',extensions.gen_salt('bf',10)) where id;
     delete from private.sessions where role='admin' and token_hash<>private.sha(p_token);
     perform private.log(w.name,'관리자 비밀번호 변경','다른 기기 로그인 해제');
   else return '잘못된 요청입니다.';
