@@ -7,3 +7,8 @@
 - 복도 모니터용 현황판: 주소 끝에 `#kiosk`를 붙여 엽니다.
 
 `index.html`에 있는 `sb_publishable_` 키는 공개용 키입니다. 권한은 데이터베이스 함수에서 확인합니다.
+
+## 양심톡톡 (양심 우산)
+
+- `umbrella/index.html`: 우산 대여·반납 화면
+- `db/umbrella.sql`: 우산 앱 데이터베이스 구조와 권한
