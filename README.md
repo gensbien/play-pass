@@ -12,3 +12,8 @@
 
 - `umbrella/index.html`: 우산 대여·반납 화면
 - `db/umbrella.sql`: 우산 앱 데이터베이스 구조와 권한
+
+## 우산 대여 (두 번째 제안서로 만든 앱)
+
+- `umbrella2/index.html`: 화면
+- `db/umbrella2.sql`: 데이터베이스 구조 (`umbrella.sql`을 먼저 적용해야 함)
