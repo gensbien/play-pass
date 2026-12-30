@@ -203,7 +203,7 @@
         <div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1" for="student-num">3. 번호 (이름은 적지 않아요)</label>
-            <input type="number" id="student-num" min="1" max="40" placeholder="예: 15" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 text-slate-800 font-medium">
+            <input type="number" id="student-num" min="1" max="30" placeholder="예: 15" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 text-slate-800 font-medium">
           </div>
         </div>
 
@@ -404,7 +404,7 @@
       <p class="text-xs text-slate-600">빌린 사람의 학년·반·번호를 알려 주세요.</p>
       <div id="verify-grade" class="grid grid-cols-3 gap-2"></div>
       <div id="verify-class" class="grid grid-cols-3 gap-2"></div>
-      <input type="number" id="verify-num" aria-label="번호" min="1" max="40" placeholder="번호 (예: 15)" class="w-full px-4 py-3 rounded-xl border border-slate-300">
+      <input type="number" id="verify-num" aria-label="번호" min="1" max="30" placeholder="번호 (예: 15)" class="w-full px-4 py-3 rounded-xl border border-slate-300">
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="document.getElementById('verify-modal').classList.add('hidden')" class="py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-sm">취소</button>
         <button type="button" onclick="submitVerify()" class="py-3 bg-emerald-700 text-white font-bold rounded-xl text-sm">반납하기</button>
@@ -561,7 +561,7 @@
       const p = pick.student, num = parseInt($('student-num').value, 10);
       if (!p.grade) return warn('몇 학년인지 골라 주세요!');
       if (!p.class) return warn('몇 반인지 골라 주세요!');
-      if (!(num >= 1 && num <= 40)) return warn('번호를 1부터 40 사이로 적어 주세요!');
+      if (!(num >= 1 && num <= 30)) return warn('번호를 1부터 30 사이로 적어 주세요!');
       if (!p.no) return warn('빌려갈 우산 번호를 골라 주세요!');
       submitRental({ kind: 'student', grade: p.grade, class: p.class, num, no: p.no }, `${p.grade}학년 ${p.class}반 ${num}번`);
     }
