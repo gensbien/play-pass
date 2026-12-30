@@ -65,13 +65,13 @@ begin
     n := (a->>'no')::int; g := (a->>'grade')::int; c := (a->>'class')::int; m := (a->>'num')::int;
     if n is null or n<1 or n>s.total then return '우산 번호를 골라 주세요.'; end if;
     if a->>'kind'='student' then
-      if g is null or c is null or m is null or g not between 1 and 6 or c not between 1 and 10 or m not between 1 and 40 then return '학년, 반, 번호를 확인해 주세요.'; end if;
+      if g is null or c is null or m is null or g not between 1 and 6 or c not between 1 and 6 or m not between 1 and 40 then return '학년, 반, 번호를 확인해 주세요.'; end if;
       d := g||'학년 '||c||'반 '||m||'번';
       if exists(select 1 from umb.rentals where returned_at is null and kind='student' and grade=g and class=c and num=m) then return '이미 빌린 우산이 있습니다. 먼저 반납해 주세요.'; end if;
     elsif a->>'kind'='staff' then
       m := null;
       if g is not null and c is not null then
-        if g not between 1 and 6 or c not between 1 and 10 then return '담당 학년과 반을 확인해 주세요.'; end if;
+        if g not between 1 and 6 or c not between 1 and 6 then return '담당 학년과 반을 확인해 주세요.'; end if;
         d := g||'학년 '||c||'반 담임';
       else
         g := null; c := null; d := left(btrim(coalesce(a->>'dept','')),20);
